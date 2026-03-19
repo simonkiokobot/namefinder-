@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Name Finder Pro — Huncho Networks</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #00e5a0;
+    --accent2: #005f42;
+    --text: #e8e8f0;
+    --muted: #555570;
+    --found: #00e5a0;
+    --notfound: #ff4466;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    padding: 40px 20px;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,229,160,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -150px; right: -150px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(0,229,160,0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .container { max-width: 750px; margin: 0 auto; }
+
+  header {
+    margin-bottom: 36px;
+    border-left: 3px solid var(--accent);
+    padding-left: 18px;
+    animation: fadeIn 0.6s ease;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: #fff;
+  }
+
+  header h1 span { color: var(--accent); }
+  header p { color: var(--muted); font-size: 0.78rem; margin-top: 6px; letter-spacing: 1px; }
+
+  .badge {
+    display: inline-block;
+    background: var(--accent2);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    letter-spacing: 2px;
+    margin-top: 8px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 18px;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .panel-label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.95rem;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 1px;
+  }
+  .search-input:focus { border-color: var(--accent2); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 8px;
+    padding: 44px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    background: var(--bg);
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.03);
+  }
+  .drop-zone input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .drop-icon { font-size: 2.4rem; display: block; margin-bottom: 12px; }
+  .drop-zone h3 {
+    font-family: 'Syne', sans-serif; font-size: 1.1rem;
+    font-weight: 700; color: var(--text); margin-bottom: 6px;
+  }
+  .drop-zone p { font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; }
+
+  .file-loaded {
+    display: none; align-items: center; gap: 14px;
+    background: rgba(0,229,160,0.06);
+    border: 1px solid var(--accent2);
+    border-radius: 8px; padding: 14px 18px;
+  }
+  .file-name-text { font-size: 0.85rem; color: var(--accent); font-weight: 700; }
+  .file-meta-text { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+  button {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 0.85rem; letter-spacing: 1px;
+    border: none; border-radius: 5px; padding: 11px 22px;
+    cursor: pointer; transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #00ffb3; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-copy { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-copy:hover { background: var(--accent2); }
+  .btn-copy:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Progress */
+  .progress-wrap {
+    display: none; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 24px; text-align: center; margin-bottom: 18px;
+  }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 14px;
+  }
+  .progress-label { font-size: 0.8rem; color: var(--muted); letter-spacing: 1px; }
+
+  /* Results */
+  .results-header {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 14px;
+  }
+
+  .count-badge {
+    background: var(--accent2); color: var(--accent);
+    border: 1px solid var(--accent); border-radius: 20px;
+    padding: 3px 14px; font-size: 0.72rem; font-weight: 700;
+  }
+
+  .results-box {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; min-height: 80px; max-height: 360px;
+    overflow-y: auto;
+  }
+
+  .result-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.82rem; transition: background 0.15s;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-row:hover { background: rgba(0,229,160,0.04); }
+
+  .line-num { color: var(--muted); font-size: 0.68rem; min-width: 38px; text-align: right; padding-top: 1px; }
+  .line-text { flex: 1; line-height: 1.6; word-break: break-word; }
+  .line-text mark {
+    background: rgba(0,229,160,0.22); color: var(--accent);
+    border-radius: 2px; padding: 0 2px; font-weight: 700;
+  }
+
+  .more-notice {
+    text-align: center; padding: 12px;
+    font-size: 0.72rem; color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+
+  .empty-msg { color: var(--notfound); font-size: 0.82rem; text-align: center; padding: 30px; }
+
+  .stats-row {
+    display: flex; gap: 20px; margin-top: 14px;
+    font-size: 0.72rem; color: var(--muted); flex-wrap: wrap;
+  }
+  .stats-row span b { color: var(--text); }
+
+  .results-box::-webkit-scrollbar { width: 5px; }
+  .results-box::-webkit-scrollbar-track { background: var(--bg); }
+  .results-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .error-box {
+    background: rgba(255,68,102,0.08); border: 1px solid var(--notfound);
+    border-radius: 8px; padding: 16px 20px; color: var(--notfound);
+    font-size: 0.82rem; margin-bottom: 18px; display: none;
+  }
+
+  .toast {
+    position: fixed; bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent); color: #000;
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    padding: 10px 26px; border-radius: 30px; font-size: 0.85rem;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    pointer-events: none; z-index: 999;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Name <span>Finder Pro</span></h1>
+    <p>Upload any file · Search any word · Save all results</p>
+    <span class="badge">SERVER POWERED — HANDLES ANY FILE SIZE</span>
+  </header>
+
+  <!-- Step 1 -->
+  <div class="panel">
+    <span class="panel-label">Step 1 — Enter Search Word</span>
+    <input type="text" class="search-input" id="searchWord" placeholder="e.g. Kioko, John, Wanjiku..." />
+  </div>
+
+  <!-- Step 2 -->
+  <div class="panel">
+    <span class="panel-label">Step 2 — Upload Your File</span>
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".txt,.csv,.tsv,.log,.xlsx" onchange="handleFile(this.files[0])">
+      <span class="drop-icon">📂</span>
+      <h3>Drop file here or click to browse</h3>
+      <p>Supports .txt &nbsp;·&nbsp; .csv &nbsp;·&nbsp; .tsv &nbsp;·&nbsp; .log &nbsp;·&nbsp; Any size</p>
+    </div>
+    <div class="file-loaded" id="fileLoaded">
+      <span style="font-size:1.5rem">✅</span>
+      <div style="flex:1">
+        <div class="file-name-text" id="fileName">—</div>
+        <div class="file-meta-text" id="fileMeta">—</div>
+      </div>
+      <button class="btn-secondary" onclick="resetFile()" style="padding:7px 14px;font-size:0.75rem">✕ Remove</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="searchBtn" onclick="doSearch()" disabled>🔍 Search</button>
+      <button class="btn-secondary" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="spinner"></div>
+    <div class="progress-label" id="progressLabel">Processing file on server...</div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Results -->
+  <div class="panel" id="resultsPanel" style="display:none">
+    <div class="results-header">
+      <span class="panel-label" style="margin-bottom:0">Results</span>
+      <span class="count-badge" id="countBadge">0 found</span>
+    </div>
+    <div class="results-box" id="resultsBox"></div>
+    <div class="stats-row" id="statsRow">
+      <span>Total lines: <b id="totalCount">0</b></span>
+      <span>Matched: <b id="matchCount" style="color:var(--accent)">0</b></span>
+      <span>Not matched: <b id="noMatchCount">0</b></span>
+    </div>
+    <div class="btn-row">
+      <button class="btn-copy" id="saveBtn" onclick="saveFile()" disabled>⬇ Save Results as .txt</button>
+      <button class="btn-copy" id="copyBtn" onclick="copyResults()" disabled>📋 Copy to Clipboard</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">✓ Done!</div>
+
+<script>
+  let selectedFile = null;
+  let currentResultId = null;
+  let currentKeyword = '';
+  let displayedLines = [];
+
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  document.getElementById('searchWord').addEventListener('input', checkReady);
+
+  function handleFile(file) {
+    selectedFile = file;
+    document.getElementById('dropZone').style.display = 'none';
+    document.getElementById('fileLoaded').style.display = 'flex';
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileMeta').textContent = formatSize(file.size);
+    checkReady();
+  }
+
+  function checkReady() {
+    const word = document.getElementById('searchWord').value.trim();
+    document.getElementById('searchBtn').disabled = !(word && selectedFile);
+  }
+
+  async function doSearch() {
+    const word = document.getElementById('searchWord').value.trim();
+    if (!word || !selectedFile) return;
+
+    currentKeyword = word;
+    showProgress(true);
+    hideError();
+    document.getElementById('resultsPanel').style.display = 'none';
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    formData.append('keyword', word);
+
+    try {
+      const resp = await fetch('/search', { method: 'POST', body: formData });
+      const data = await resp.json();
+
+      if (data.error) { showError(data.error); showProgress(false); return; }
+
+      showProgress(false);
+      renderResults(data);
+    } catch (err) {
+      showError('Connection error: ' + err.message);
+      showProgress(false);
+    }
+  }
+
+  function renderResults(data) {
+    currentResultId = data.result_id;
+    displayedLines = data.lines;
+
+    const box = document.getElementById('resultsBox');
+    box.innerHTML = '';
+
+    if (data.matched_count === 0) {
+      box.innerHTML = `<div class="empty-msg">No lines containing "<strong>${esc(data.keyword)}</strong>" found.</div>`;
+    } else {
+      const regex = new RegExp(data.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      data.lines.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'result-row';
+        const highlighted = esc(item.text).replace(regex, m => `<mark>${m}</mark>`);
+        row.innerHTML = `<span class="line-num">${item.line_num}</span><span class="line-text">${highlighted}</span>`;
+        box.appendChild(row);
+      });
+      if (data.has_more) {
+        const notice = document.createElement('div');
+        notice.className = 'more-notice';
+        notice.textContent = `Showing first 500 of ${data.matched_count} matches. Download the file to see all.`;
+        box.appendChild(notice);
+      }
+    }
+
+    document.getElementById('countBadge').textContent = data.matched_count + ' found';
+    document.getElementById('totalCount').textContent = data.total_lines;
+    document.getElementById('matchCount').textContent = data.matched_count;
+    document.getElementById('noMatchCount').textContent = data.skipped_count;
+    document.getElementById('resultsPanel').style.display = 'block';
+
+    const hasResults = data.matched_count > 0;
+    document.getElementById('saveBtn').disabled = !hasResults;
+    document.getElementById('copyBtn').disabled = !hasResults;
+  }
+
+  function saveFile() {
+    if (!currentResultId) return;
+    window.location.href = `/download/${currentResultId}?keyword=${encodeURIComponent(currentKeyword)}`;
+    showToast('✓ Downloading file...');
+  }
+
+  function copyResults() {
+    const text = displayedLines.map(l => l.text).join('\n');
+    navigator.clipboard.writeText(text).then(() => showToast('✓ Copied to clipboard!'));
+  }
+
+  function resetFile() {
+    selectedFile = null;
+    document.getElementById('dropZone').style.display = 'block';
+    document.getElementById('fileLoaded').style.display = 'none';
+    document.getElementById('fileInput').value = '';
+    checkReady();
+  }
+
+  function resetAll() {
+    resetFile();
+    document.getElementById('searchWord').value = '';
+    document.getElementById('resultsPanel').style.display = 'none';
+    hideError();
+    currentResultId = null;
+    currentKeyword = '';
+    displayedLines = [];
+  }
+
+  function showProgress(show) {
+    document.getElementById('progressWrap').style.display = show ? 'block' : 'none';
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = '⚠ ' + msg;
+    box.style.display = 'block';
+  }
+
+  function hideError() { document.getElementById('errorBox').style.display = 'none'; }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function esc(t) {
+    return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function formatSize(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+    return (b/1073741824).toFixed(1) + ' GB';
+  }
+</script>
+</body>
+</html>
